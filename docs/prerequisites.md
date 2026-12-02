@@ -47,7 +47,7 @@ Required 1Password login items in your configured vault:
 
 - **Fresh macOS installation** (macOS 15.x recommended)
 - **Complete Setup Assistant** with administrator account created
-- **FileVault disabled** (will be disabled during setup if enabled)
+- **FileVault on** (kept on by design; setup only logs its status)
 
 ### Critical Session Requirements
 
@@ -77,7 +77,7 @@ Required 1Password login items in your configured vault:
 - [ ] Setup Assistant completed with admin account
 - [ ] Connected to network with internet access
 - [ ] Logged in to local GUI session (not SSH)
-- [ ] FileVault disabled (or willing to disable during setup)
+- [ ] FileVault on (setup does not change it)
 
 ## Validation Commands
 
@@ -116,8 +116,8 @@ test -f config/config.conf && echo "Config file exists" || echo "Create config/c
 
 ### FileVault Problems
 
-- first-boot.sh will detect FileVault and offer to disable it
-- Can be disabled manually: `sudo fdesetup disable`
+- first-boot.sh logs the FileVault status and does not change it
+- FileVault stays on; see [Power, Screen Lock, and Remote Wake](power-and-lock.md) for the pre-boot unlock
 
 ### GUI Session Requirements
 
