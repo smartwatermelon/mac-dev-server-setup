@@ -28,3 +28,6 @@ jobs:
           if [ "$n" -eq 0 ]; then echo "::error::no shell scripts found"; exit 1; fi
           echo "bash -n checked $n scripts"
           exit "$fail"
+      # Hermetic: stubbed sudo, temp dir only. The ssd test needs macOS plutil.
+      - name: Run the ssh and firewall setup test
+        run: bash tests/test-ssh-firewall-setup.sh

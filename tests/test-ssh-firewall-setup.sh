@@ -79,6 +79,10 @@ check() {
   fi
 }
 
+# One throwaway key, made inside the temp dir only. Its public half is the valid key.
+ssh-keygen -q -t ed25519 -N '' -f "${WORK}/k" >/dev/null
+VALID_KEY="$(cat "${WORK}/k.pub")"
+
 KEYS_ONLY="${WORK}/keys-only.expected"
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' >"${KEYS_ONLY}"
 conf() { echo "${CASE_DIR}/sshd_config.d/000-keys-only.conf"; }
@@ -98,10 +102,17 @@ printf '# only a comment\n\n   \n' >"${CASE_DIR}/home/.ssh/authorized_keys"
 run_script setup-ssh-access.sh
 check "comment-only authorized_keys: file not written" "$([[ ! -e "$(conf)" ]] && echo ok)"
 
+new_case garbagekey
+printf 'this is not a key\nssh-ed25519 AAAAnotbase64!! junk\n' >"${CASE_DIR}/home/.ssh/authorized_keys"
+run_script setup-ssh-access.sh
+check "garbage-only authorized_keys: exits 0" "$([[ ${RC} -eq 0 ]] && echo ok)"
+check "garbage-only authorized_keys: file not written" "$([[ ! -e "$(conf)" ]] && echo ok)"
+check "garbage-only authorized_keys: loud warning" "$([[ "${OUT}" == *"NOT writing"* ]] && echo ok)"
+
 # --- ssh: key present ---
 
 new_case key
-echo 'ssh-ed25519 AAAAC3Nza testkey' >"${CASE_DIR}/home/.ssh/authorized_keys"
+echo "${VALID_KEY}" >"${CASE_DIR}/home/.ssh/authorized_keys"
 run_script setup-ssh-access.sh
 check "key present: exits 0" "$([[ ${RC} -eq 0 ]] && echo ok)"
 check "key present: file has exactly the two lines" "$(cmp -s "${KEYS_ONLY}" "$(conf)" && echo ok)"
@@ -114,7 +125,7 @@ check "rerun: idempotent, no second write" "$([[ "$(grep -c 'tee .*000-keys-only
 # --- ssh: write failure ---
 
 new_case teefail
-echo 'ssh-ed25519 AAAAC3Nza testkey' >"${CASE_DIR}/home/.ssh/authorized_keys"
+echo "${VALID_KEY}" >"${CASE_DIR}/home/.ssh/authorized_keys"
 STUB_TEE_FAIL=1 run_script setup-ssh-access.sh
 check "tee fails: script still exits 0" "$([[ ${RC} -eq 0 ]] && echo ok)"
 check "tee fails: warns" "$([[ "${OUT}" == *"Failed to write sshd keys-only config"* ]] && echo ok)"
