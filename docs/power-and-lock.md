@@ -22,6 +22,8 @@ Audited on MIMOLETTE (Mac16,10, macOS 27.2) on 2026-11-02.
 | Require password | Immediately | System Settings → Lock Screen | Without it, the lock arrives 15 minutes after the screen saver starts. |
 | FileVault | On | `fdesetup status` | Disk encryption. The cost is the pre-boot unlock below. |
 | Remote Login (SSH) | On | System Settings → Sharing | Needed for normal access and for the FileVault unlock over SSH. |
+| SSH logins | Keys only | `/etc/ssh/sshd_config.d/000-keys-only.conf` | `setup-ssh-access.sh` writes it only after an authorized key is installed. It holds `PasswordAuthentication no` and `KbdInteractiveAuthentication no`. The `000-` name sorts first, because macOS includes every file in that folder and the first value wins. |
+| Firewall stealth mode | On | `socketfilterfw --setstealthmode on` | `setup-firewall.sh` turns it on. "Automatically allow signed software" is left as macOS sets it. |
 | Screen Sharing | On | System Settings → Sharing | A remote way to reach the lock screen, since Synergy cannot type there. |
 | Automatic macOS updates | On | System Settings → General → Software Update | Kept on by choice. Each update restart needs the FileVault unlock over SSH. |
 

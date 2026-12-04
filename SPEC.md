@@ -320,7 +320,7 @@ Script should verify:
 2. **Android emulator images**: Pre-create AVDs, or on-demand?
 3. **Xcode installation method**: `mas`, manual App Store, or .xip download?
 4. **Time Machine**: Configure backup to NAS, or skip entirely?
-5. **FileVault**: Enable disk encryption, or skip for build server?
+5. **FileVault**: Decided: on, by design. See [docs/power-and-lock.md](docs/power-and-lock.md).
 
 ## References
 

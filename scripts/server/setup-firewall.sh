@@ -3,7 +3,7 @@
 # setup-firewall.sh - Firewall configuration module
 #
 # This script configures the macOS application firewall for server use.
-# It enables the firewall and adds SSH to the allowed services list.
+# It enables the firewall, turns on stealth mode, and adds SSH to the allowed services list.
 #
 # Usage: ./setup-firewall.sh [--force]
 #   --force: Skip all confirmation prompts
@@ -133,6 +133,11 @@ set_section "Configuring Firewall"
 # Ensure it's on
 log "Ensuring firewall is enabled"
 sudo -p "[Firewall setup] Enter password to enable application firewall: " /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+
+# Stealth mode: do not answer ICMP ping or closed-port probes.
+# "Automatically allow signed software" is deliberately left as it is.
+log "Ensuring firewall stealth mode is on"
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
 
 # Add SSH to firewall allowed services
 log "Ensuring SSH is allowed through firewall"

@@ -46,6 +46,8 @@ ADMIN_USERNAME=$(whoami)
 HOSTNAME="${HOSTNAME_OVERRIDE:-${SERVER_NAME}}"
 HOSTNAME_LOWER="$(tr '[:upper:]' '[:lower:]' <<<"${HOSTNAME}")"
 SSH_KEY_SOURCE="${SETUP_DIR}/ssh_keys"
+# ADMIN_HOME is overridable so tests never touch the real home directory.
+ADMIN_HOME="${ADMIN_HOME:-/Users/${ADMIN_USERNAME}}"
 
 # Set up logging
 LOG_DIR="${HOME}/.local/state"
@@ -193,7 +195,8 @@ fi
 # lookup, so nothing else on the target needs access to 1Password credentials.
 # sshd on macOS is launched on-demand by launchd and re-reads sshd_config on
 # every connection, so no reload is required.
-SSHD_ENV_CONF="/etc/ssh/sshd_config.d/200-claude-env.conf"
+SSHD_CONF_DIR="${SSHD_CONF_DIR:-/etc/ssh/sshd_config.d}"
+SSHD_ENV_CONF="${SSHD_CONF_DIR}/200-claude-env.conf"
 SSHD_ENV_LINE="AcceptEnv OP_SERVICE_ACCOUNT_TOKEN"
 if [[ -f "${SSHD_ENV_CONF}" ]] && grep -Fxq "${SSHD_ENV_LINE}" "${SSHD_ENV_CONF}" 2>/dev/null; then
   log "sshd AcceptEnv config already present at ${SSHD_ENV_CONF}"
@@ -216,7 +219,7 @@ if [[ -d "${SSH_KEY_SOURCE}" ]]; then
   log "Found SSH keys at ${SSH_KEY_SOURCE}"
 
   # Set up admin SSH keys
-  ADMIN_SSH_DIR="/Users/${ADMIN_USERNAME}/.ssh"
+  ADMIN_SSH_DIR="${ADMIN_HOME}/.ssh"
   if [[ ! -d "${ADMIN_SSH_DIR}" ]]; then
     log "Creating SSH directory for admin user"
     mkdir -p "${ADMIN_SSH_DIR}"
@@ -247,6 +250,25 @@ if [[ -d "${SSH_KEY_SOURCE}" ]]; then
 
 else
   log "No SSH keys found at ${SSH_KEY_SOURCE} - manual key setup will be required"
+fi
+
+# Keys-only ssh. The 000- name sorts first, and the first value wins.
+SSHD_KEYS_ONLY_CONF="${SSHD_CONF_DIR}/000-keys-only.conf"
+SSHD_KEYS_ONLY_CONTENT=$'PasswordAuthentication no\nKbdInteractiveAuthentication no'
+# Write only if ssh-keygen finds a valid key, so a rebuild cannot lock the owner out.
+SSH_KEYGEN_BIN="${SSH_KEYGEN_BIN:-ssh-keygen}"
+ADMIN_AUTH_KEYS="${ADMIN_HOME}/.ssh/authorized_keys"
+if [[ ! -f "${ADMIN_AUTH_KEYS}" ]] || ! "${SSH_KEYGEN_BIN}" -lf "${ADMIN_AUTH_KEYS}" >/dev/null 2>&1; then
+  collect_warning "No valid authorized key found at ${ADMIN_AUTH_KEYS} — NOT writing ${SSHD_KEYS_ONLY_CONF}. ssh still accepts passwords until a key is installed and this script is re-run"
+elif [[ -f "${SSHD_KEYS_ONLY_CONF}" ]] && [[ "$(<"${SSHD_KEYS_ONLY_CONF}")" == "${SSHD_KEYS_ONLY_CONTENT}" ]]; then
+  log "sshd keys-only config already present at ${SSHD_KEYS_ONLY_CONF}"
+else
+  log "Writing sshd keys-only config to ${SSHD_KEYS_ONLY_CONF}..."
+  if printf '%s\n' "${SSHD_KEYS_ONLY_CONTENT}" | sudo -p "[SSH keys-only] Enter password to disable ssh password logins: " tee "${SSHD_KEYS_ONLY_CONF}" >/dev/null; then
+    show_log "✅ sshd keys-only config written to ${SSHD_KEYS_ONLY_CONF}"
+  else
+    collect_warning "Failed to write sshd keys-only config — ssh may still accept password logins"
+  fi
 fi
 
 show_log "✅ SSH access module completed successfully"

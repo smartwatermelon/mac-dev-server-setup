@@ -4,7 +4,7 @@
 #
 # This script performs comprehensive macOS dev server provisioning including:
 # - Hardware fingerprint validation and security checks
-# - FileVault compatibility verification with auto-disable option
+# - FileVault status check (informational; FileVault stays on by design)
 # - Administrator password collection and validation
 # - SSH key deployment for admin account
 # - External keychain import and credential extraction
@@ -16,7 +16,7 @@
 # - Requires administrator account password for system modifications
 # - Must be run from deployment package directory (contains config/, scripts/, etc.)
 # - Deployment package must contain valid hardware fingerprint and credentials
-# - FileVault must be disabled or will be disabled during setup (with user consent)
+# - FileVault is expected to be on; this script only logs its status
 #
 # Usage: ./first-boot.sh [--force] [--skip-update] [--skip-homebrew] [--skip-packages]
 #   --force           Skip all confirmation prompts (dangerous - use carefully)
@@ -33,7 +33,6 @@
 #
 # INTERACTIVE BEHAVIORS:
 # - Requests administrator password (validated against directory services)
-# - FileVault disable confirmation if FileVault is enabled
 # - Setup continuation confirmation after error summary
 # - Multiple validation checks with error recovery options
 #
